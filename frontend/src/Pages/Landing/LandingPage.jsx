@@ -1,4 +1,5 @@
-import Navbar from "../../components/Navbar";
+
+import LandingNavbar from "./components/LandingNavbar";
 import Footer from "../../components/Footer";
 
 import HeroSection from "./components/HeroSection";
@@ -11,15 +12,21 @@ import "./LandingPage.css";
 export default function LandingPage() {
   return (
     <div className="landing">
-      <Navbar />
+      {/* Landing Page Navigation */}
+      <LandingNavbar />
 
+      {/* Main Landing Page Sections */}
       <main>
         <HeroSection />
+
         <FeatureHighlights />
+
         <HowClaraHelps />
+
         <AboutClara />
       </main>
 
+      {/* Shared Footer */}
       <Footer />
     </div>
   );

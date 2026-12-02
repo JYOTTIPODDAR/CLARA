@@ -1,54 +1,134 @@
+
+import { Link } from "react-router-dom";
 import {
-  Mic,
-  Brain,
   MessageCircle,
-  Bell
+  Brain,
+  Heart,
+  ShieldCheck,
+  Bell,
+  CalendarDays,
+  Activity,
+  ArrowRight,
 } from "lucide-react";
 
 const steps = [
   {
-    Icon: Mic,
-    title: "Patient Speaks",
-    description: "The patient shares a question or feeling."
+    number: "01",
+    title: "Talk Naturally",
+    description: "Speak or type — just like talking to a friend.",
+    icon: MessageCircle,
   },
   {
-    Icon: Brain,
-    title: "Clara Understands",
-    description: "The system processes the words and relevant context."
+    number: "02",
+    title: "AI Understands",
+    description:
+      "Detects emotions, remembers context, and responds with care.",
+    icon: Brain,
   },
   {
-    Icon: MessageCircle,
-    title: "Clara Responds",
-    description: "A gentle, personalized response is prepared."
+    number: "03",
+    title: "Personalized Support",
+    description:
+      "Provides meaningful responses and gentle guidance.",
+    icon: Heart,
   },
-  {
-    Icon: Bell,
-    title: "Caregiver Follows Up",
-    description: "Configured reminders support caregiver awareness."
-  }
+];
+
+const benefits = [
+  { icon: Heart, text: "Monitor emotional well-being" },
+  { icon: CalendarDays, text: "View conversation history" },
+  { icon: Bell, text: "Get alerts for unusual behavior" },
+  { icon: Activity, text: "Track daily activity and routines" },
 ];
 
 export default function HowClaraHelps() {
   return (
     <section className="how-section" id="how-it-works">
-      <div className="section-title">
-        <span className="eyebrow">HOW IT WORKS</span>
-        <h2>How Clara Helps</h2>
-        <p>A simple flow designed around supportive conversation.</p>
-      </div>
+      <div className="how-layout">
+        <div className="how-process">
+          <span className="eyebrow">HOW CLARA WORKS</span>
 
-      <div className="steps">
-        {steps.map(({ Icon, title, description }, index) => (
-          <article key={title}>
-            <span className="step-icon">
-              <Icon size={23} />
-            </span>
+          <h2>Simple Steps, Real Impact</h2>
 
-            <small>STEP 0{index + 1}</small>
-            <h3>{title}</h3>
-            <p>{description}</p>
-          </article>
-        ))}
+          <p className="how-intro">
+            CLARA seamlessly fits into daily life, providing
+            continuous support and companionship.
+          </p>
+
+          <div className="steps">
+            {steps.map((step) => {
+              const Icon = step.icon;
+
+              return (
+                <article className="step-card" key={step.number}>
+                  <div className="step-icon">
+                    <Icon size={26} />
+                  </div>
+
+                  <span className="step-number">
+                    {step.number}
+                  </span>
+
+                  <h3>{step.title}</h3>
+                  <p>{step.description}</p>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="memory-visual">
+          <div className="memory-photo">
+            <div className="memory-photo-person">
+              👴🏻
+            </div>
+            <div className="memory-photo-caption">
+              Familiar Faces,<br />
+              Cherished Memories
+              <Heart size={19} />
+            </div>
+          </div>
+
+          <div className="memory-mini-card">
+            <span><Heart size={20} fill="currentColor" /></span>
+            <div>
+              <b>Memories</b>
+              <small>Your loved ones</small>
+            </div>
+          </div>
+        </div>
+
+        <div className="caregiver-panel" id="caregivers">
+          <span className="eyebrow">FOR CAREGIVERS</span>
+
+          <h2>Stay Connected, Stay Informed</h2>
+
+          <p>
+            Gain valuable insights and have peace of mind,
+            knowing your loved one is supported.
+          </p>
+
+          <div className="caregiver-benefits">
+            {benefits.map((benefit) => {
+              const Icon = benefit.icon;
+
+              return (
+                <div className="caregiver-benefit" key={benefit.text}>
+                  <span><Icon size={17} /></span>
+                  <p>{benefit.text}</p>
+                </div>
+              );
+            })}
+          </div>
+
+          <Link to="/login" className="caregiver-link">
+            Learn More <ArrowRight size={15} />
+          </Link>
+
+          <div className="caregiver-decoration">
+            <ShieldCheck size={75} />
+          </div>
+        </div>
       </div>
     </section>
   );

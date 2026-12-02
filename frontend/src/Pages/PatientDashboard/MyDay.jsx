@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   CalendarDays,
   ChevronLeft,
@@ -15,7 +15,6 @@ import {
   Sun,
   Heart,
   Sparkles,
-  Clock3,
   Brain,
   Users,
   Bed,
@@ -29,132 +28,37 @@ import {
   Smile,
   LoaderCircle,
 } from "lucide-react";
+
+import api from "../../services/api";
 import "./MyDay.css";
 
-const initialActivities = [
-  {
-    id: "medicine-morning",
-    title: "Morning Medicine",
-    description: "Take your morning medicine",
-    time: "07:00",
-    type: "Medicine",
-    done: true,
-  },
-  {
-    id: "water",
-    title: "Drink Water",
-    description: "Start your day with a glass of water",
-    time: "07:30",
-    type: "Activity",
-    done: true,
-  },
-  {
-    id: "breakfast",
-    title: "Breakfast",
-    description: "Have a healthy breakfast",
-    time: "08:00",
-    type: "Meal",
-    done: false,
-  },
-  {
-    id: "walk",
-    title: "Morning Walk",
-    description: "Enjoy a short, gentle walk",
-    time: "09:00",
-    type: "Exercise",
-    done: false,
-  },
-  {
-    id: "lunch",
-    title: "Lunch",
-    description: "Have your lunch",
-    time: "12:30",
-    type: "Meal",
-    done: false,
-  },
-  {
-    id: "brain-game",
-    title: "Brain Game",
-    description: "Play a memory game with CLARA",
-    time: "14:00",
-    type: "Activity",
-    done: false,
-  },
-  {
-    id: "tea",
-    title: "Tea Time",
-    description: "Enjoy a cup of tea",
-    time: "16:00",
-    type: "Meal",
-    done: false,
-  },
-  {
-    id: "family",
-    title: "Talk to Family",
-    description: "Spend some time with your loved ones",
-    time: "18:00",
-    type: "Activity",
-    done: false,
-  },
-  {
-    id: "medicine-night",
-    title: "Night Medicine",
-    description: "Take your evening medicine",
-    time: "20:00",
-    type: "Medicine",
-    done: false,
-  },
-  {
-    id: "bedtime",
-    title: "Bed Time",
-    description: "Time to rest. Good night!",
-    time: "21:30",
-    type: "Activity",
-    done: false,
-  },
-];
-
 const typeConfig = {
-  Activity: {
-    icon: Sparkles,
-    emoji: "✨",
-    color: "purple",
-  },
-  Medicine: {
-    icon: Pill,
-    emoji: "💊",
-    color: "pink",
-  },
-  Meal: {
-    icon: Utensils,
-    emoji: "🥗",
-    color: "yellow",
-  },
-  Exercise: {
-    icon: Footprints,
-    emoji: "🚶",
-    color: "blue",
-  },
-};
-
-const getStorageKey = () => {
-  const patientId = localStorage.getItem("clara_patient_id") || "demo";
-  return `clara_my_day_${patientId}`;
-};
-
-const formatTime = (time) => {
-  if (!time) return "";
-  const [hours, minutes] = time.split(":").map(Number);
-  const period = hours >= 12 ? "PM" : "AM";
-  const displayHour = hours % 12 || 12;
-  return `${displayHour}:${String(minutes).padStart(2, "0")} ${period}`;
+  Activity: { icon: Sparkles, emoji: "✨", color: "purple" },
+  Medicine: { icon: Pill, emoji: "💊", color: "pink" },
+  Meal: { icon: Utensils, emoji: "🥗", color: "yellow" },
+  Exercise: { icon: Footprints, emoji: "🚶", color: "blue" },
 };
 
 const getDateKey = (date) => {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
+
   return `${year}-${month}-${day}`;
+};
+
+const formatTime = (time) => {
+  if (!time) return "";
+
+  const match = String(time).match(/^(\d{1,2}):(\d{2})/);
+
+  if (!match) return String(time);
+
+  const hours = Number(match[1]);
+  const minutes = match[2];
+  const period = hours >= 12 ? "PM" : "AM";
+
+  return `${hours % 12 || 12}:${minutes} ${period}`;
 };
 
 const formatDate = (date) =>
@@ -165,46 +69,58 @@ const formatDate = (date) =>
     year: "numeric",
   });
 
-const createId = () =>
-  `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+const normalizeActivity = (activity) => {
+  const typeMap = {
+    activity: "Activity",
+    medicine: "Medicine",
+    meal: "Meal",
+    exercise: "Exercise",
+    walk: "Exercise",
+  };
 
-const getInitialState = () => {
-  try {
-    const saved = localStorage.getItem(getStorageKey());
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed)) return parsed;
-    }
-  } catch (error) {
-    console.error("Unable to load CLARA schedule:", error);
-  }
-
-  return initialActivities.map((activity) => ({
-    ...activity,
-    date: getDateKey(new Date()),
-  }));
+  return {
+    id: activity.id,
+    title: activity.title || "Activity",
+    description: activity.description || "",
+    time: String(activity.activity_time || "10:00").slice(0, 5),
+    type:
+      typeMap[
+        String(activity.activity_type || "Activity").toLowerCase()
+      ] || "Activity",
+    done: Boolean(activity.completed),
+    date: String(activity.activity_date || "").slice(0, 10),
+  };
 };
 
 const getActivityIcon = (activity) => {
-  if (activity.title.toLowerCase().includes("water")) return Droplets;
-  if (activity.title.toLowerCase().includes("brain")) return Brain;
-  if (activity.title.toLowerCase().includes("family")) return Users;
-  if (activity.title.toLowerCase().includes("bed")) return Bed;
-  if (activity.title.toLowerCase().includes("tea")) return Coffee;
-  if (activity.title.toLowerCase().includes("morning")) return Sunrise;
-  if (activity.title.toLowerCase().includes("night")) return Moon;
+  const title = (activity.title || "").toLowerCase();
+
+  if (title.includes("water")) return Droplets;
+  if (title.includes("brain")) return Brain;
+  if (title.includes("family")) return Users;
+  if (title.includes("bed")) return Bed;
+  if (title.includes("tea")) return Coffee;
+  if (title.includes("morning")) return Sunrise;
+  if (title.includes("night")) return Moon;
+
   return typeConfig[activity.type]?.icon || Sparkles;
 };
 
 export default function MyDay() {
-  const [activities, setActivities] = useState(getInitialState);
+  const [activities, setActivities] = useState([]);
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [view, setView] = useState("Today");
+
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [menuId, setMenuId] = useState(null);
+
   const [notice, setNotice] = useState("");
   const [speaking, setSpeaking] = useState(false);
+  const [loadingActivities, setLoadingActivities] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [scheduleError, setScheduleError] = useState("");
+
   const [form, setForm] = useState({
     title: "",
     description: "",
@@ -212,53 +128,105 @@ export default function MyDay() {
     type: "Activity",
   });
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(getStorageKey(), JSON.stringify(activities));
-    } catch (error) {
-      console.error("Unable to save CLARA schedule:", error);
-      setNotice("Unable to save changes. Your browser storage may be full.");
+  // The patient ID must be set by the patient login flow.
+  const patientId = localStorage.getItem("clara_patient_id");
+
+  const loadActivities = useCallback(async () => {
+    if (!patientId) {
+      setActivities([]);
+      setScheduleError(
+        "Patient ID is missing. Please log in through the correct patient account."
+      );
+      setLoadingActivities(false);
+      return;
     }
-  }, [activities]);
+
+    if (localStorage.getItem("clara_logged_in") !== "true") {
+      setActivities([]);
+      setScheduleError("Please log in to view your schedule.");
+      setLoadingActivities(false);
+      return;
+    }
+
+    setLoadingActivities(true);
+    setScheduleError("");
+
+    try {
+      const data = await api.get(`/patients/${patientId}/schedule`);
+
+      if (!Array.isArray(data)) {
+        throw new Error("The server returned an invalid schedule.");
+      }
+
+      setActivities(data.map(normalizeActivity));
+    } catch (error) {
+      setScheduleError(
+        error.message || "Unable to load your schedule."
+      );
+    } finally {
+      setLoadingActivities(false);
+    }
+  }, [patientId]);
+
+  useEffect(() => {
+    loadActivities();
+  }, [loadActivities]);
 
   useEffect(() => {
     if (!notice) return undefined;
+
     const timeout = window.setTimeout(() => setNotice(""), 3200);
+
     return () => window.clearTimeout(timeout);
   }, [notice]);
 
   useEffect(() => {
     const closeMenu = () => setMenuId(null);
+
     window.addEventListener("click", closeMenu);
+
     return () => window.removeEventListener("click", closeMenu);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
   }, []);
 
   const dayActivities = useMemo(() => {
     const selectedKey = getDateKey(selectedDate);
 
     return activities
-      .filter((activity) => {
-        if (activity.date) return activity.date === selectedKey;
-        return selectedKey === getDateKey(new Date());
-      })
+      .filter((item) => item.date === selectedKey)
       .sort((a, b) => a.time.localeCompare(b.time));
   }, [activities, selectedDate]);
 
-  const completedCount = dayActivities.filter((item) => item.done).length;
+  const completedCount = dayActivities.filter(
+    (item) => item.done
+  ).length;
+
   const totalCount = dayActivities.length;
+
   const progress = totalCount
     ? Math.round((completedCount / totalCount) * 100)
     : 0;
+
   const nextActivity = dayActivities.find((item) => !item.done);
 
-  const greeting = (() => {
-    const hour = new Date().getHours();
-    if (hour < 12) return "Good Morning!";
-    if (hour < 17) return "Good Afternoon!";
-    return "Good Evening!";
-  })();
+  const hour = new Date().getHours();
 
-  const dateIsToday = getDateKey(selectedDate) === getDateKey(new Date());
+  const greeting =
+    hour < 12
+      ? "Good Morning!"
+      : hour < 17
+        ? "Good Afternoon!"
+        : "Good Evening!";
+
+  const dateIsToday =
+    getDateKey(selectedDate) === getDateKey(new Date());
 
   const changeDate = (amount) => {
     setSelectedDate((current) => {
@@ -270,84 +238,145 @@ export default function MyDay() {
 
   const openAddModal = (type = "Activity") => {
     setEditingId(null);
+
     setForm({
       title: "",
       description: "",
       time: "10:00",
       type,
     });
+
     setModalOpen(true);
   };
 
   const openEditModal = (activity) => {
     setEditingId(activity.id);
+
     setForm({
       title: activity.title,
       description: activity.description || "",
-      time: activity.time,
-      type: activity.type,
+      time: activity.time || "10:00",
+      type: activity.type || "Activity",
     });
+
     setMenuId(null);
     setModalOpen(true);
   };
 
-  const saveActivity = (event) => {
+  // Create or update a schedule item through the backend.
+  const saveActivity = async (event) => {
     event.preventDefault();
 
     const title = form.title.trim();
+
     if (!title) {
       setNotice("Please enter an activity name.");
       return;
     }
 
-    if (editingId) {
-      setActivities((current) =>
-        current.map((item) =>
-          item.id === editingId
-            ? {
-                ...item,
-                title,
-                description: form.description.trim(),
-                time: form.time,
-                type: form.type,
-              }
-            : item
-        )
-      );
-      setNotice("Activity updated successfully.");
-    } else {
-      setActivities((current) => [
-        ...current,
-        {
-          id: createId(),
-          title,
-          description: form.description.trim(),
-          time: form.time,
-          type: form.type,
-          done: false,
-          date: getDateKey(selectedDate),
-        },
-      ]);
-      setNotice(`${form.type} added to your schedule.`);
+    if (!patientId) {
+      setNotice("Patient ID is missing. Please log in again.");
+      return;
     }
 
-    setModalOpen(false);
-    setEditingId(null);
+    const existingActivity = activities.find(
+      (item) => String(item.id) === String(editingId)
+    );
+
+    const payload = {
+      title,
+      description: form.description.trim(),
+      activity_date: existingActivity?.date || getDateKey(selectedDate),
+      activity_time: form.time,
+      activity_type: form.type,
+      completed: existingActivity?.done ?? false,
+    };
+
+    setSaving(true);
+    setScheduleError("");
+
+    try {
+      if (editingId !== null) {
+        await api.put(`/schedule/${editingId}`, payload);
+        setNotice("Activity updated successfully.");
+      } else {
+        await api.post(`/patients/${patientId}/schedule`, payload);
+        setNotice(`${form.type} added to your schedule.`);
+      }
+
+      setModalOpen(false);
+      setEditingId(null);
+
+      await loadActivities();
+    } catch (error) {
+      setScheduleError(
+        error.message || "Unable to save the activity."
+      );
+      setNotice(error.message || "Unable to save the activity.");
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const toggleActivity = (id) => {
+  // Complete or undo an activity.
+  const toggleActivity = async (id) => {
+    const activity = activities.find(
+      (item) => String(item.id) === String(id)
+    );
+
+    if (!activity) return;
+
+    const previousActivities = activities;
+    const updatedDone = !activity.done;
+
+    // Optimistically update the UI.
     setActivities((current) =>
       current.map((item) =>
-        item.id === id ? { ...item, done: !item.done } : item
+        String(item.id) === String(id)
+          ? { ...item, done: updatedDone }
+          : item
       )
     );
-    setNotice("Your schedule has been updated.");
+
+    try {
+      await api.put(`/schedule/${id}`, {
+        completed: updatedDone,
+      });
+
+      setNotice(
+        updatedDone
+          ? "Activity marked as completed."
+          : "Activity marked as incomplete."
+      );
+    } catch (error) {
+      setActivities(previousActivities);
+      setNotice(error.message || "Unable to update the activity.");
+    }
   };
 
-  const deleteActivity = (id) => {
-    setActivities((current) => current.filter((item) => item.id !== id));
+  // Delete an activity from the backend.
+  const deleteActivity = async (id) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this activity?"
+    );
+
+    if (!confirmed) return;
+
+    const previousActivities = activities;
+
+    setActivities((current) =>
+      current.filter((item) => String(item.id) !== String(id))
+    );
+
     setMenuId(null);
-    setNotice("Activity removed from your schedule.");
+
+    try {
+      await api.delete(`/schedule/${id}`);
+      setNotice("Activity removed from your schedule.");
+    } catch (error) {
+      setActivities(previousActivities);
+      setNotice(error.message || "Unable to delete the activity.");
+    }
   };
 
   const speak = (text) => {
@@ -357,7 +386,9 @@ export default function MyDay() {
     }
 
     window.speechSynthesis.cancel();
+
     const utterance = new SpeechSynthesisUtterance(text);
+
     utterance.lang = "en-IN";
     utterance.rate = 0.88;
 
@@ -370,7 +401,11 @@ export default function MyDay() {
 
   const readNextActivity = () => {
     if (!nextActivity) {
-      speak("Wonderful! You have completed all the activities in your schedule.");
+      speak(
+        totalCount
+          ? "Wonderful! You have completed all the activities in your schedule."
+          : "There are no activities planned for this day yet."
+      );
       return;
     }
 
@@ -405,7 +440,9 @@ export default function MyDay() {
         activity.time
       )}.`
     );
+
     setNotice("CLARA is reading your reminder aloud.");
+    setMenuId(null);
   };
 
   const visibleActivities = useMemo(() => {
@@ -414,6 +451,7 @@ export default function MyDay() {
     if (view === "Week") {
       const start = new Date(selectedDate);
       const day = start.getDay();
+
       start.setDate(start.getDate() - ((day + 6) % 7));
       start.setHours(0, 0, 0, 0);
 
@@ -422,29 +460,31 @@ export default function MyDay() {
 
       return activities
         .filter((item) => {
-          const date = item.date
-            ? new Date(`${item.date}T00:00:00`)
-            : new Date();
+          if (!item.date) return false;
+
+          const date = new Date(`${item.date}T00:00:00`);
+
           return date >= start && date < end;
         })
         .sort((a, b) => {
-          const dateCompare = (a.date || "").localeCompare(b.date || "");
+          const dateCompare = a.date.localeCompare(b.date);
           return dateCompare || a.time.localeCompare(b.time);
         });
     }
 
     return activities
       .filter((item) => {
-        const date = item.date
-          ? new Date(`${item.date}T00:00:00`)
-          : new Date();
+        if (!item.date) return false;
+
+        const date = new Date(`${item.date}T00:00:00`);
+
         return (
           date.getFullYear() === selectedDate.getFullYear() &&
           date.getMonth() === selectedDate.getMonth()
         );
       })
       .sort((a, b) => {
-        const dateCompare = (a.date || "").localeCompare(b.date || "");
+        const dateCompare = a.date.localeCompare(b.date);
         return dateCompare || a.time.localeCompare(b.time);
       });
   }, [activities, dayActivities, selectedDate, view]);
@@ -458,12 +498,14 @@ export default function MyDay() {
           </div>
 
           <div className="myday-hero-copy">
-            <span className="myday-eyebrow">A LITTLE ROUTINE, A LOT OF CARE</span>
+            <span className="myday-eyebrow">
+              A LITTLE ROUTINE, A LOT OF CARE
+            </span>
             <h1>My Day</h1>
             <h2>Your daily routine for a happier, healthier day.</h2>
             <p>
-              Stay on track with your medicines, meals, activities and special
-              moments.
+              Stay on track with your medicines, meals, activities and
+              special moments.
             </p>
           </div>
 
@@ -491,50 +533,61 @@ export default function MyDay() {
       </div>
 
       <section className="myday-quick-actions">
-        <button
-          className="myday-action-card action-purple"
-          onClick={() => openAddModal("Activity")}
-        >
-          <span className="myday-action-icon"><Plus size={29} /></span>
-          <span>
-            <strong>Add Activity</strong>
-            <small>Add a new task</small>
-          </span>
-        </button>
-
-        <button
-          className="myday-action-card action-pink"
-          onClick={() => openAddModal("Medicine")}
-        >
-          <span className="myday-action-icon"><Pill size={27} /></span>
-          <span>
-            <strong>Add Medicine</strong>
-            <small>Set medicine reminder</small>
-          </span>
-        </button>
-
-        <button
-          className="myday-action-card action-green"
-          onClick={() => openAddModal("Meal")}
-        >
-          <span className="myday-action-icon"><Utensils size={26} /></span>
-          <span>
-            <strong>Add Meal</strong>
-            <small>Plan a meal</small>
-          </span>
-        </button>
-
-        <button
-          className="myday-action-card action-blue"
-          onClick={() => openAddModal("Exercise")}
-        >
-          <span className="myday-action-icon"><Footprints size={27} /></span>
-          <span>
-            <strong>Add Exercise</strong>
-            <small>Add walking or activity</small>
-          </span>
-        </button>
+        {[
+          {
+            type: "Activity",
+            label: "Add Activity",
+            sub: "Add a new task",
+            icon: <Plus size={29} />,
+            color: "action-purple",
+          },
+          {
+            type: "Medicine",
+            label: "Add Medicine",
+            sub: "Set medicine reminder",
+            icon: <Pill size={27} />,
+            color: "action-pink",
+          },
+          {
+            type: "Meal",
+            label: "Add Meal",
+            sub: "Plan a meal",
+            icon: <Utensils size={26} />,
+            color: "action-green",
+          },
+          {
+            type: "Exercise",
+            label: "Add Exercise",
+            sub: "Add walking or activity",
+            icon: <Footprints size={27} />,
+            color: "action-blue",
+          },
+        ].map((action) => (
+          <button
+            key={action.type}
+            className={`myday-action-card ${action.color}`}
+            onClick={() => openAddModal(action.type)}
+          >
+            <span className="myday-action-icon">{action.icon}</span>
+            <span>
+              <strong>{action.label}</strong>
+              <small>{action.sub}</small>
+            </span>
+          </button>
+        ))}
       </section>
+
+      {scheduleError && (
+        <div className="myday-toast" role="alert">
+          {scheduleError}
+          <button
+            aria-label="Dismiss notification"
+            onClick={() => setScheduleError("")}
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
 
       <div className="myday-content-grid">
         <section className="myday-schedule-panel">
@@ -542,8 +595,16 @@ export default function MyDay() {
             <div className="myday-section-heading">
               <CalendarDays size={33} />
               <div>
-                <h2>{view === "Today" ? "Today's Schedule" : `${view}'s Schedule`}</h2>
-                <p>{dateIsToday ? "One step at a time, you've got this." : formatDate(selectedDate)}</p>
+                <h2>
+                  {view === "Today"
+                    ? "Today's Schedule"
+                    : `${view}'s Schedule`}
+                </h2>
+                <p>
+                  {dateIsToday
+                    ? "One step at a time, you've got this."
+                    : formatDate(selectedDate)}
+                </p>
               </div>
             </div>
 
@@ -556,7 +617,10 @@ export default function MyDay() {
                 >
                   <ChevronLeft size={20} />
                 </button>
-                <button aria-label="Next day" onClick={() => changeDate(1)}>
+                <button
+                  aria-label="Next day"
+                  onClick={() => changeDate(1)}
+                >
                   <ChevronRight size={20} />
                 </button>
               </div>
@@ -576,7 +640,22 @@ export default function MyDay() {
           </header>
 
           <div className="myday-schedule-list">
-            {visibleActivities.length === 0 ? (
+            {loadingActivities ? (
+              <div className="myday-empty">
+                <LoaderCircle size={36} className="myday-spinning" />
+                <h3>Loading your schedule...</h3>
+                <p>Fetching your activities from CLARA.</p>
+              </div>
+            ) : scheduleError ? (
+              <div className="myday-empty">
+                <CalendarDays size={36} />
+                <h3>Schedule unavailable</h3>
+                <p>Check your patient login and backend connection.</p>
+                <button onClick={loadActivities}>
+                  <LoaderCircle size={17} /> Try Again
+                </button>
+              </div>
+            ) : visibleActivities.length === 0 ? (
               <div className="myday-empty">
                 <CalendarDays size={36} />
                 <h3>A fresh start!</h3>
@@ -587,20 +666,22 @@ export default function MyDay() {
               </div>
             ) : (
               visibleActivities.map((activity) => {
-                const config = typeConfig[activity.type] || typeConfig.Activity;
+                const config =
+                  typeConfig[activity.type] || typeConfig.Activity;
                 const ActivityIcon = getActivityIcon(activity);
                 const activityDate = activity.date
                   ? new Date(`${activity.date}T00:00:00`)
                   : new Date();
-                const showDate = view !== "Today";
 
                 return (
                   <article
                     key={activity.id}
-                    className={`myday-task-row ${activity.done ? "task-done" : ""}`}
+                    className={`myday-task-row ${
+                      activity.done ? "task-done" : ""
+                    }`}
                   >
                     <div className="myday-task-time">
-                      {showDate && (
+                      {view !== "Today" && (
                         <small>
                           {activityDate.toLocaleDateString("en-IN", {
                             day: "numeric",
@@ -608,19 +689,33 @@ export default function MyDay() {
                           })}
                         </small>
                       )}
-                      <strong>{formatTime(activity.time).split(" ")[0]}</strong>
-                      <span>{formatTime(activity.time).split(" ")[1]}</span>
+                      <strong>
+                        {formatTime(activity.time).split(" ")[0]}
+                      </strong>
+                      <span>
+                        {formatTime(activity.time).split(" ")[1]}
+                      </span>
                     </div>
 
                     <button
-                      className={`myday-task-check ${activity.done ? "checked" : ""}`}
-                      aria-label={activity.done ? "Mark as not done" : "Mark as done"}
+                      className={`myday-task-check ${
+                        activity.done ? "checked" : ""
+                      }`}
+                      aria-label={
+                        activity.done
+                          ? "Mark as not done"
+                          : "Mark as done"
+                      }
                       onClick={() => toggleActivity(activity.id)}
                     >
-                      {activity.done && <Check size={16} strokeWidth={3} />}
+                      {activity.done && (
+                        <Check size={16} strokeWidth={3} />
+                      )}
                     </button>
 
-                    <div className={`myday-task-icon ${config.color}`}>
+                    <div
+                      className={`myday-task-icon ${config.color}`}
+                    >
                       <ActivityIcon size={25} />
                     </div>
 
@@ -653,22 +748,29 @@ export default function MyDay() {
                         </button>
                       )}
 
-                      <div className="myday-menu-wrap" onClick={(e) => e.stopPropagation()}>
+                      <div
+                        className="myday-menu-wrap"
+                        onClick={(event) => event.stopPropagation()}
+                      >
                         <button
                           className="myday-more-button"
                           aria-label={`Options for ${activity.title}`}
                           onClick={() =>
                             setMenuId((current) =>
-                              current === activity.id ? null : activity.id
+                              String(current) === String(activity.id)
+                                ? null
+                                : activity.id
                             )
                           }
                         >
                           <MoreHorizontal size={22} />
                         </button>
 
-                        {menuId === activity.id && (
+                        {String(menuId) === String(activity.id) && (
                           <div className="myday-dropdown">
-                            <button onClick={() => openEditModal(activity)}>
+                            <button
+                              onClick={() => openEditModal(activity)}
+                            >
                               <Pencil size={15} /> Edit activity
                             </button>
                             <button onClick={() => remindMe(activity)}>
@@ -692,8 +794,7 @@ export default function MyDay() {
 
           <footer className="myday-schedule-footer">
             <span>
-              <Sparkles size={16} />
-              Every little step counts.
+              <Sparkles size={16} /> Every little step counts.
             </span>
             <button onClick={readFullSchedule}>
               <Volume2 size={17} /> Read schedule aloud
@@ -704,7 +805,9 @@ export default function MyDay() {
         <aside className="myday-side-panels">
           <section className="myday-side-card myday-progress-card">
             <header className="myday-side-title">
-              <span className="side-title-icon orange"><Sun size={20} /></span>
+              <span className="side-title-icon orange">
+                <Sun size={20} />
+              </span>
               <h2>Today's Progress</h2>
             </header>
 
@@ -716,7 +819,9 @@ export default function MyDay() {
                 aria-label={`${completedCount} of ${totalCount} activities completed`}
               >
                 <div className="myday-progress-inner">
-                  <strong>{completedCount}/{totalCount}</strong>
+                  <strong>
+                    {completedCount}/{totalCount}
+                  </strong>
                   <span>Completed</span>
                 </div>
               </div>
@@ -724,15 +829,15 @@ export default function MyDay() {
               <div className="myday-progress-message">
                 <Heart size={22} fill="currentColor" />
                 <strong>
-                  {progress === 100
+                  {progress === 100 && totalCount > 0
                     ? "Amazing work!"
                     : progress >= 50
-                    ? "You're doing great!"
-                    : "Great start!"}
+                      ? "You're doing great!"
+                      : "Great start!"}
                 </strong>
                 <p>
-                  You've completed {completedCount} of {totalCount} activities.
-                  Keep going!
+                  You've completed {completedCount} of {totalCount}{" "}
+                  activities. Keep going!
                 </p>
               </div>
             </div>
@@ -740,7 +845,9 @@ export default function MyDay() {
 
           <section className="myday-side-card myday-next-card">
             <header className="myday-side-title">
-              <span className="side-title-icon orange"><CalendarDays size={20} /></span>
+              <span className="side-title-icon orange">
+                <CalendarDays size={20} />
+              </span>
               <h2>Next Activity</h2>
             </header>
 
@@ -749,9 +856,11 @@ export default function MyDay() {
                 <div className="myday-next-illustration">
                   {typeConfig[nextActivity.type]?.emoji || "🌷"}
                 </div>
+
                 <div className="myday-next-info">
                   <h3>{nextActivity.title}</h3>
                   <p>Time: {formatTime(nextActivity.time)}</p>
+
                   <div className="myday-next-buttons">
                     <button
                       className="myday-mark-done"
@@ -771,8 +880,14 @@ export default function MyDay() {
             ) : (
               <div className="myday-all-done">
                 <Smile size={35} />
-                <strong>All done for now!</strong>
-                <p>Enjoy a relaxing moment.</p>
+                <strong>
+                  {totalCount ? "All done for now!" : "Nothing scheduled yet"}
+                </strong>
+                <p>
+                  {totalCount
+                    ? "Enjoy a relaxing moment."
+                    : "Add an activity or ask your caregiver to plan your day."}
+                </p>
               </div>
             )}
           </section>
@@ -782,13 +897,22 @@ export default function MyDay() {
               <span>🤖</span>
               <div className="myday-avatar-headphones">♫</div>
             </div>
+
             <div className="myday-ask-copy">
               <h2>Ask CLARA</h2>
-              <p>Let CLARA read your next activity or your daily schedule.</p>
+              <p>
+                Let CLARA read your next activity or your daily schedule.
+              </p>
+
               <button onClick={readNextActivity} disabled={speaking}>
-                {speaking ? <LoaderCircle size={18} className="myday-spinning" /> : <Volume2 size={18} />}
+                {speaking ? (
+                  <LoaderCircle size={18} className="myday-spinning" />
+                ) : (
+                  <Volume2 size={18} />
+                )}
                 {speaking ? "Reading..." : "Read My Next Activity"}
               </button>
+
               {speaking && (
                 <button
                   className="myday-stop-speaking"
@@ -805,13 +929,16 @@ export default function MyDay() {
 
           <section className="myday-side-card myday-inspiration-card">
             <header className="myday-side-title">
-              <span className="myday-inspiration-sun"><Sun size={25} /></span>
+              <span className="myday-inspiration-sun">
+                <Sun size={25} />
+              </span>
               <h2>Today's Inspiration</h2>
             </header>
+
             <div className="myday-inspiration-content">
               <p>
-                Every small step today is a step towards a brighter tomorrow.
-                <Heart size={17} fill="currentColor" />
+                Every small step today is a step towards a brighter
+                tomorrow. <Heart size={17} fill="currentColor" />
               </p>
               <span aria-hidden="true">🌷</span>
             </div>
@@ -821,9 +948,11 @@ export default function MyDay() {
 
       {notice && (
         <div className="myday-toast" role="status">
-          <Check size={17} />
-          {notice}
-          <button aria-label="Dismiss notification" onClick={() => setNotice("")}>
+          <Check size={17} /> {notice}
+          <button
+            aria-label="Dismiss notification"
+            onClick={() => setNotice("")}
+          >
             <X size={16} />
           </button>
         </div>
@@ -833,7 +962,9 @@ export default function MyDay() {
         <div
           className="myday-modal-backdrop"
           onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setModalOpen(false);
+            if (event.target === event.currentTarget && !saving) {
+              setModalOpen(false);
+            }
           }}
         >
           <section
@@ -852,10 +983,12 @@ export default function MyDay() {
                 </h2>
                 <p>We'll keep it simple, one step at a time.</p>
               </div>
+
               <button
                 className="myday-modal-close"
                 onClick={() => setModalOpen(false)}
                 aria-label="Close form"
+                disabled={saving}
               >
                 <X size={21} />
               </button>
@@ -883,7 +1016,10 @@ export default function MyDay() {
                   maxLength={180}
                   value={form.description}
                   onChange={(event) =>
-                    setForm({ ...form, description: event.target.value })
+                    setForm({
+                      ...form,
+                      description: event.target.value,
+                    })
                   }
                   placeholder="Add a gentle reminder or helpful detail"
                 />
@@ -920,9 +1056,15 @@ export default function MyDay() {
 
               {form.type === "Medicine" && (
                 <p className="myday-medicine-note">
-                  <Pill size={16} />
-                  CLARA can read a reminder aloud when you press “Remind Me”.
-                  This does not create a background alarm.
+                  <Pill size={16} /> CLARA can read a reminder aloud when
+                  you press "Remind Me". This does not create a background
+                  alarm.
+                </p>
+              )}
+
+              {scheduleError && (
+                <p className="myday-medicine-note" role="alert">
+                  {scheduleError}
                 </p>
               )}
 
@@ -931,12 +1073,26 @@ export default function MyDay() {
                   type="button"
                   className="myday-cancel-button"
                   onClick={() => setModalOpen(false)}
+                  disabled={saving}
                 >
                   Cancel
                 </button>
-                <button type="submit" className="myday-save-button">
-                  <Check size={18} />
-                  {editingId ? "Save Changes" : "Add to My Day"}
+
+                <button
+                  type="submit"
+                  className="myday-save-button"
+                  disabled={saving}
+                >
+                  {saving ? (
+                    <LoaderCircle size={18} className="myday-spinning" />
+                  ) : (
+                    <Check size={18} />
+                  )}
+                  {saving
+                    ? "Saving..."
+                    : editingId
+                      ? "Save Changes"
+                      : "Add to My Day"}
                 </button>
               </div>
             </form>

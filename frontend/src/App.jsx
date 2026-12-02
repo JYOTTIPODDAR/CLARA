@@ -6,6 +6,7 @@ import AuthenticationRouting from "./router/AuthenticationRouting";
 import DashboardRouting from "./router/DashboardRouting";
 
 import ProtectedRoute from "./components/ProtectedRoute";
+import BackendConnectionTest from "./components/BackendConnectionTest";
 
 import PatientDashboard from "./Pages/PatientDashboard/PatientDashboard";
 import Home from "./Pages/PatientDashboard/Home";
@@ -21,6 +22,12 @@ const router = createBrowserRouter([
   ...LandingRouting,
   ...AuthenticationRouting,
   ...DashboardRouting,
+
+  // Temporary route for testing the backend connection.
+  {
+    path: "/backend-test",
+    element: <BackendConnectionTest />,
+  },
 
   {
     path: "/patient-dashboard",

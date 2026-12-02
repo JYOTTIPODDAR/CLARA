@@ -1,0 +1,387 @@
+
+.clara-alerts-banner {
+  min-height: 175px;
+}
+
+.clara-alerts-banner-icon {
+  position: relative;
+  display: grid;
+  flex: 0 0 120px;
+  width: 120px;
+  height: 120px;
+  place-items: center;
+  border: 1px solid #e2dcff;
+  border-radius: 35px;
+  background: linear-gradient(145deg, #ffffff, #e8e2ff);
+  color: #6750d8;
+  box-shadow: 0 12px 30px rgba(103, 80, 216, 0.12);
+}
+
+.clara-alerts-banner-icon span {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  display: grid;
+  min-width: 29px;
+  height: 29px;
+  padding: 0 6px;
+  place-items: center;
+  border: 3px solid #fff;
+  border-radius: 20px;
+  background: #e54e78;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.clara-alert-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.clara-alerts-panel {
+  margin-top: 4px;
+}
+
+.clara-alert-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.clara-alert-toolbar .clara-patient-search {
+  flex: 1;
+  max-width: 440px;
+}
+
+.clara-alert-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.clara-alert-filters button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border: 1px solid #e9e7f5;
+  border-radius: 10px;
+  background: #fff;
+  color: #777995;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.clara-alert-filters button.active {
+  border-color: #c7bcff;
+  background: #f0edff;
+  color: #6750d8;
+}
+
+.clara-alert-filters button span {
+  display: grid;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 4px;
+  place-items: center;
+  border-radius: 10px;
+  background: #f0eff8;
+  font-size: 10px;
+}
+
+.clara-alert-list {
+  display: grid;
+  gap: 12px;
+}
+
+.clara-alert-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+  padding: 17px;
+  border: 1px solid #eae8f6;
+  border-radius: 16px;
+  background: #fff;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.clara-alert-card:hover {
+  border-color: #c9c0f6;
+  box-shadow: 0 5px 16px rgba(47, 39, 102, 0.05);
+}
+
+.clara-alert-card.is-unread {
+  background: #fcfbff;
+}
+
+.clara-alert-icon {
+  display: grid;
+  flex: 0 0 43px;
+  width: 43px;
+  height: 43px;
+  place-items: center;
+  border-radius: 14px;
+}
+
+.clara-alert-icon.critical {
+  background: #ffebef;
+  color: #df496c;
+}
+
+.clara-alert-icon.warning {
+  background: #fff3e4;
+  color: #c78330;
+}
+
+.clara-alert-icon.reminder {
+  background: #eaf3ff;
+  color: #4388e8;
+}
+
+.clara-alert-icon.general {
+  background: #f0edff;
+  color: #735de3;
+}
+
+.clara-alert-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.clara-alert-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.clara-alert-title-row h3 {
+  margin: 0;
+  color: #302b50;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+.clara-alert-unread-badge {
+  padding: 3px 8px;
+  border-radius: 20px;
+  background: #ffebf0;
+  color: #d64f76;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.clara-alert-message {
+  margin: 7px 0 11px;
+  color: #777995;
+  font-size: 12px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.clara-alert-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  color: #9293aa;
+  font-size: 10px;
+}
+
+.clara-alert-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.clara-alert-meta strong {
+  color: #625c83;
+}
+
+.clara-alert-type {
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #f4f2ff;
+  color: #7463c9;
+  text-transform: capitalize;
+}
+
+.clara-alert-action {
+  flex: 0 0 auto;
+}
+
+.clara-mark-read-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 7px 10px;
+  border: 1px solid #dcd5ff;
+  border-radius: 9px;
+  background: #f8f6ff;
+  color: #6750d8;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.clara-mark-read-button:hover {
+  background: #eeeaff;
+}
+
+.clara-mark-read-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.clara-alert-read-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #299668;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.clara-alert-empty,
+.clara-alert-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+  padding: 25px;
+  text-align: center;
+}
+
+.clara-alert-empty-icon {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  margin-bottom: 13px;
+  place-items: center;
+  border-radius: 19px;
+  background: #f0edff;
+  color: #6750d8;
+}
+
+.clara-alert-empty h3 {
+  margin: 0;
+  color: #302b50;
+  font-size: 15px;
+}
+
+.clara-alert-empty p,
+.clara-alert-loading p {
+  max-width: 360px;
+  margin: 8px 0 0;
+  color: #8586a1;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.clara-alert-loading {
+  color: #6750d8;
+}
+
+.clara-alert-error {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 15px;
+  padding: 12px 14px;
+  border: 1px solid #f4d4dc;
+  border-radius: 11px;
+  background: #fff7f8;
+  color: #c64d6b;
+  font-size: 11px;
+}
+
+.clara-alert-error span {
+  flex: 1;
+}
+
+.clara-alert-error button {
+  border: 0;
+  background: transparent;
+  color: #c64d6b;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.clara-alert-footer-note {
+  margin: 17px 0 0;
+  color: #9999ad;
+  font-size: 10px;
+  text-align: center;
+}
+
+.clara-spin {
+  animation: clara-alert-spin 1s linear infinite;
+}
+
+@keyframes clara-alert-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 760px) {
+  .clara-alerts-banner-icon {
+    display: none;
+  }
+
+  .clara-alert-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .clara-alert-toolbar .clara-patient-search {
+    max-width: none;
+  }
+
+  .clara-alert-filters {
+    justify-content: flex-start;
+  }
+
+  .clara-alert-card {
+    flex-wrap: wrap;
+    padding: 13px;
+  }
+
+  .clara-alert-content {
+    flex-basis: calc(100% - 60px);
+  }
+
+  .clara-alert-action {
+    width: 100%;
+    padding-left: 57px;
+  }
+
+  .clara-alert-meta {
+    gap: 8px 12px;
+  }
+
+  .clara-alert-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 390px) {
+  .clara-alert-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .clara-alert-filters button {
+    padding: 8px 9px;
+  }
+}

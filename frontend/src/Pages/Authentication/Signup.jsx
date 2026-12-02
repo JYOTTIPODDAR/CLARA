@@ -14,9 +14,10 @@ import {
 } from "lucide-react";
 import "./Auth.css";
 
+const CAREGIVER_STORAGE_KEY = "clara_demo_caregivers";
+
 export default function Signup() {
   const navigate = useNavigate();
-
   const [selectedRole, setSelectedRole] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [name, setName] = useState("");
@@ -40,7 +41,10 @@ export default function Signup() {
       return;
     }
 
-    if (!name.trim() || !email.trim()) {
+    const fullName = name.trim().replace(/\s+/g, " ");
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (!fullName || !normalizedEmail) {
       setError("Please enter your name and email address.");
       return;
     }
@@ -60,9 +64,43 @@ export default function Signup() {
       return;
     }
 
-    // Demo only: this form does not create or store an account.
-    // Real caregiver registration must be implemented by the backend.
-    navigate("/login");
+    try {
+      const caregivers = JSON.parse(
+        localStorage.getItem(CAREGIVER_STORAGE_KEY) || "[]"
+      );
+
+      if (!Array.isArray(caregivers)) {
+        setError("Unable to read caregiver accounts. Please try again.");
+        return;
+      }
+
+      const existingCaregiver = caregivers.find(
+        (caregiver) =>
+          caregiver.email?.trim().toLowerCase() === normalizedEmail
+      );
+
+      if (existingCaregiver) {
+        setError("An account with this email already exists. Please log in.");
+        return;
+      }
+
+      const newCaregiver = {
+        id: crypto.randomUUID(),
+        name: fullName,
+        email: normalizedEmail,
+        password,
+        createdAt: new Date().toISOString(),
+      };
+
+      localStorage.setItem(
+        CAREGIVER_STORAGE_KEY,
+        JSON.stringify([...caregivers, newCaregiver])
+      );
+
+      navigate("/login");
+    } catch {
+      setError("Unable to create your account. Please try again.");
+    }
   }
 
   return (
@@ -73,7 +111,6 @@ export default function Signup() {
             <span className="auth-brand-icon">
               <Heart />
             </span>
-
             <span>
               <strong>CLARA</strong>
               <small>AI Companion for Dementia Care</small>
@@ -82,33 +119,18 @@ export default function Signup() {
 
           <div className="auth-side-copy">
             <span className="auth-eyebrow">CLARA PORTAL</span>
-
             <h1>
               Care Starts <span>With You.</span>
             </h1>
-
             <p>
               Join CLARA to support patients, manage care preferences
               and build a more personalized care experience.
             </p>
-
             <ul className="auth-benefits">
-              <li>
-                <span className="auth-check">✓</span>
-                Personalized patient support
-              </li>
-              <li>
-                <span className="auth-check">✓</span>
-                Manage care preferences
-              </li>
-              <li>
-                <span className="auth-check">✓</span>
-                Review conversations
-              </li>
-              <li>
-                <span className="auth-check">✓</span>
-                Keep track of configured alerts
-              </li>
+              <li><span className="auth-check">✓</span>Personalized patient support</li>
+              <li><span className="auth-check">✓</span>Manage care preferences</li>
+              <li><span className="auth-check">✓</span>Review conversations</li>
+              <li><span className="auth-check">✓</span>Keep track of configured alerts</li>
             </ul>
           </div>
 
@@ -147,18 +169,14 @@ export default function Signup() {
                   >
                     <UserRound size={30} />
                     <strong>Patient</strong>
-                    <span>
-                      Patient accounts are created by caregivers
-                    </span>
+                    <span>Patient accounts are created by caregivers</span>
                   </button>
                 </div>
 
                 <div className="auth-divider">OR</div>
-
                 <p className="auth-switch">
                   Already have an account? <Link to="/login">Login</Link>
                 </p>
-
                 <p className="auth-switch">
                   <Link to="/">← Back to home</Link>
                 </p>
@@ -182,7 +200,6 @@ export default function Signup() {
                     signup. Please ask your caregiver to add your profile
                     and provide your login details.
                   </p>
-
                   <button
                     type="button"
                     className="auth-submit"
@@ -259,16 +276,11 @@ export default function Signup() {
                         minLength={8}
                         required
                       />
-
                       <button
                         type="button"
                         className="auth-eye"
-                        onClick={() =>
-                          setShowPassword((previous) => !previous)
-                        }
-                        aria-label={
-                          showPassword ? "Hide password" : "Show password"
-                        }
+                        onClick={() => setShowPassword((previous) => !previous)}
+                        aria-label={showPassword ? "Hide password" : "Show password"}
                       >
                         {showPassword ? <EyeOff /> : <Eye />}
                       </button>
@@ -284,9 +296,7 @@ export default function Signup() {
                         type={showPassword ? "text" : "password"}
                         placeholder="Confirm your password"
                         value={confirmPassword}
-                        onChange={(event) =>
-                          setConfirmPassword(event.target.value)
-                        }
+                        onChange={(event) => setConfirmPassword(event.target.value)}
                         autoComplete="new-password"
                         required
                       />
@@ -311,11 +321,9 @@ export default function Signup() {
                 </form>
 
                 <div className="auth-divider">OR</div>
-
                 <p className="auth-switch">
                   Already have an account? <Link to="/login">Login</Link>
                 </p>
-
                 <p className="auth-switch">
                   <Link to="/">← Back to home</Link>
                 </p>

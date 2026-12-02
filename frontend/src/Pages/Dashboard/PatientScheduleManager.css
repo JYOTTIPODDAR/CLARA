@@ -1,0 +1,646 @@
+
+.care-schedule {
+  min-width: 0;
+  color: #211b4d;
+}
+
+.care-schedule-header,
+.care-schedule-heading,
+.care-schedule-header-actions,
+.care-schedule-datebar,
+.care-schedule-date-label,
+.care-schedule-form-heading,
+.care-schedule-form-actions,
+.care-schedule-item,
+.care-schedule-item-time,
+.care-schedule-item-title-row,
+.care-schedule-item-actions,
+.care-schedule-footer {
+  display: flex;
+  align-items: center;
+}
+
+.care-schedule-header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.care-schedule-heading {
+  gap: 11px;
+  min-width: 0;
+}
+
+.care-schedule-heading-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: #f0eaff;
+  color: #6338d5;
+}
+
+.care-schedule-heading h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.care-schedule-heading p {
+  margin: 5px 0 0;
+  color: #77748f;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.care-schedule-header-actions {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.care-schedule-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 8px 11px;
+  border: 1px solid #ded4fa;
+  border-radius: 9px;
+  background: #fff;
+  color: #6338d5;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.care-schedule-button:hover:not(:disabled) {
+  background: #f6f2ff;
+}
+
+.care-schedule-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.care-schedule-primary {
+  border-color: #6338d5;
+  background: #6338d5;
+  color: #fff;
+}
+
+.care-schedule-primary:hover:not(:disabled) {
+  background: #4f2ab5;
+}
+
+.care-schedule-datebar {
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 11px;
+  margin-bottom: 13px;
+  border: 1px solid #eae5f7;
+  border-radius: 11px;
+  background: #fcfbff;
+}
+
+.care-schedule-date-arrow,
+.care-schedule-icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 33px;
+  height: 33px;
+  flex-shrink: 0;
+  border: 1px solid #e2d9f4;
+  border-radius: 8px;
+  background: #fff;
+  color: #6338d5;
+  cursor: pointer;
+}
+
+.care-schedule-date-arrow:hover,
+.care-schedule-icon-button:hover:not(:disabled) {
+  background: #f2edff;
+}
+
+.care-schedule-date-label {
+  flex: 1;
+  min-width: 150px;
+  gap: 8px;
+  color: #493174;
+  font-size: 12px;
+}
+
+.care-schedule-date-label strong {
+  overflow-wrap: anywhere;
+}
+
+.care-schedule-today {
+  padding: 8px 10px;
+  border: 1px solid #ded4fa;
+  border-radius: 8px;
+  background: #fff;
+  color: #6338d5;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.care-schedule-date-picker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: #77748f;
+  font-size: 11px;
+}
+
+.care-schedule-date-picker input {
+  max-width: 145px;
+  min-width: 0;
+  padding: 7px;
+  border: 1px solid #ded4fa;
+  border-radius: 7px;
+  background: #fff;
+  color: #493174;
+  font: inherit;
+}
+
+.care-schedule-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.care-schedule-stat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #eae5f7;
+  border-radius: 11px;
+  background: #fff;
+}
+
+.care-schedule-stat-icon {
+  display: grid;
+  place-items: center;
+  width: 35px;
+  height: 35px;
+  flex-shrink: 0;
+  border-radius: 9px;
+}
+
+.care-schedule-stat-icon.total {
+  background: #f0eaff;
+  color: #6338d5;
+}
+
+.care-schedule-stat-icon.completed {
+  background: #e7f8ee;
+  color: #16834c;
+}
+
+.care-schedule-stat-icon.pending {
+  background: #fff3e4;
+  color: #b96b13;
+}
+
+.care-schedule-stat > div {
+  min-width: 0;
+}
+
+.care-schedule-stat > div span,
+.care-schedule-stat > div strong {
+  display: block;
+}
+
+.care-schedule-stat > div span {
+  color: #77748f;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.care-schedule-stat > div strong {
+  margin-top: 4px;
+  color: #211b4d;
+  font-size: 21px;
+}
+
+.care-schedule-progress {
+  padding: 12px;
+  margin-bottom: 14px;
+  border: 1px solid #eae5f7;
+  border-radius: 10px;
+  background: #fcfbff;
+}
+
+.care-schedule-progress-copy {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  color: #6c6285;
+  font-size: 12px;
+}
+
+.care-schedule-progress-copy strong {
+  color: #6338d5;
+}
+
+.care-schedule-progress-track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #e9e2f8;
+}
+
+.care-schedule-progress-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #9b78f0, #6338d5);
+  transition: width 180ms ease;
+}
+
+.care-schedule-message {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border: 1px solid;
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.care-schedule-message button {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  padding: 2px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.care-schedule-message.error {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.care-schedule-message.success {
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.care-schedule-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  margin-bottom: 14px;
+  border: 1px solid #ded4fa;
+  border-radius: 12px;
+  background: #fcfbff;
+}
+
+.care-schedule-form-heading {
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.care-schedule-form-heading h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.care-schedule-form label {
+  margin-top: 3px;
+  color: #51476f;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.care-schedule-form input,
+.care-schedule-form select,
+.care-schedule-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid #d8d1e8;
+  border-radius: 8px;
+  outline: none;
+  background: #fff;
+  color: #211b4d;
+  font: inherit;
+  font-size: 13px;
+}
+
+.care-schedule-form input:focus,
+.care-schedule-form select:focus,
+.care-schedule-form textarea:focus {
+  border-color: #8b72d6;
+  box-shadow: 0 0 0 3px rgb(99 56 213 / 10%);
+}
+
+.care-schedule-form textarea {
+  resize: vertical;
+  min-height: 75px;
+}
+
+.care-schedule-form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.care-schedule-form-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.care-schedule-form-hint {
+  margin: 2px 0;
+  color: #77748f;
+  font-size: 11px;
+}
+
+.care-schedule-form-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 5px;
+}
+
+.care-schedule-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.care-schedule-item {
+  gap: 10px;
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid #eae5f7;
+  border-radius: 11px;
+  background: #fff;
+}
+
+.care-schedule-item.is-completed {
+  border-color: #ccebd8;
+  background: #f5fff8;
+}
+
+.care-schedule-check {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 1.5px solid #b9b2cc;
+  border-radius: 50%;
+  background: #fff;
+  color: #fff;
+  cursor: pointer;
+}
+
+.care-schedule-check.checked {
+  border-color: #16834c;
+  background: #16834c;
+}
+
+.care-schedule-check:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.care-schedule-item-time {
+  align-self: flex-start;
+  gap: 5px;
+  min-width: 76px;
+  padding-top: 5px;
+  color: #6c6285;
+  font-size: 11px;
+}
+
+.care-schedule-item-time svg {
+  flex-shrink: 0;
+}
+
+.care-schedule-item-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.care-schedule-item-title-row {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.care-schedule-item-title-row h3 {
+  margin: 0;
+  color: #211b4d;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.care-schedule-item.is-completed .care-schedule-item-title-row h3 {
+  color: #426451;
+}
+
+.care-schedule-item-content > p {
+  margin: 5px 0 0;
+  color: #77748f;
+  font-size: 11px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.care-schedule-type,
+.care-schedule-completed-label {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 7px;
+  border-radius: 20px;
+  background: #f0eaff;
+  color: #6338d5;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.care-schedule-type.type-medicine {
+  background: #fff0f4;
+  color: #bd315e;
+}
+
+.care-schedule-type.type-meal {
+  background: #eaf8ef;
+  color: #16834c;
+}
+
+.care-schedule-type.type-exercise {
+  background: #edf3ff;
+  color: #365bc3;
+}
+
+.care-schedule-completed-label {
+  background: #d9f8e5;
+  color: #167447;
+}
+
+.care-schedule-item-actions {
+  align-self: flex-start;
+  gap: 5px;
+}
+
+.care-schedule-icon-button {
+  width: 31px;
+  height: 31px;
+}
+
+.care-schedule-icon-button.delete {
+  color: #dc2626;
+}
+
+.care-schedule-icon-button.delete:hover:not(:disabled) {
+  border-color: #fecaca;
+  background: #fef2f2;
+}
+
+.care-schedule-icon-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.care-schedule-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  padding: 30px 15px;
+  border: 1px dashed #ded4fa;
+  border-radius: 11px;
+  background: #fcfbff;
+  color: #7959cf;
+  text-align: center;
+}
+
+.care-schedule-empty strong {
+  color: #211b4d;
+  font-size: 13px;
+}
+
+.care-schedule-empty p {
+  margin: 0 0 5px;
+  color: #77748f;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.care-schedule-footer {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 12px;
+  margin-top: 12px;
+  border-top: 1px solid #f0edf8;
+  color: #77748f;
+  font-size: 11px;
+}
+
+.care-schedule-spin {
+  animation: care-schedule-rotate 1s linear infinite;
+}
+
+@keyframes care-schedule-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 600px) {
+  .care-schedule-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .care-schedule-header-actions {
+    width: 100%;
+  }
+
+  .care-schedule-header-actions .care-schedule-button {
+    flex: 1;
+  }
+
+  .care-schedule-stats {
+    gap: 7px;
+  }
+
+  .care-schedule-stat {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 7px;
+    padding: 9px;
+  }
+
+  .care-schedule-stat > div span {
+    font-size: 10px;
+  }
+
+  .care-schedule-date-label {
+    min-width: 120px;
+  }
+
+  .care-schedule-date-picker {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .care-schedule-date-picker input {
+    flex: 1;
+    max-width: none;
+  }
+
+  .care-schedule-form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .care-schedule-item {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 9px;
+  }
+
+  .care-schedule-item-time {
+    min-width: 75px;
+  }
+
+  .care-schedule-item-content {
+    flex-basis: calc(100% - 50px);
+    order: 3;
+    margin-left: 34px;
+  }
+
+  .care-schedule-item-actions {
+    margin-left: auto;
+  }
+}
