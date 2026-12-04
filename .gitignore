@@ -1,0 +1,8 @@
+.venv/
+.venv_tts/
+AI_ML/.venv_tts/
+**/__pycache__/
+*.pyc
+.env
+.env.*
+node_modules/
