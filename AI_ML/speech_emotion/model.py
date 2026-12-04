@@ -1,4 +1,3 @@
-
 import torch
 import librosa
 import numpy as np
@@ -48,7 +47,7 @@ def predict_voice_emotion(audio_path: str):
     model, processor = load_model()
 
     # Load audio at 16 kHz
-    speech, sample_rate = librosa.load(
+    speech, _ = librosa.load(
         audio_path,
         sr=16000,
         mono=True

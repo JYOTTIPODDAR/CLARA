@@ -20,6 +20,7 @@ from app.routers.daily_reports import router as daily_reports_router
 from app.routers.medical_reports import router as medical_reports_router
 from app.routers.speech_emotion import router as speech_emotion_router
 from app.routers.speech_to_text import router as speech_to_text_router
+from app.routers.text_emotion import router as text_emotion_router
 
 
 # Create database tables.
@@ -57,6 +58,7 @@ app.include_router(daily_reports_router)
 app.include_router(medical_reports_router)
 app.include_router(speech_emotion_router)
 app.include_router(speech_to_text_router)
+app.include_router(text_emotion_router) 
 
 def custom_openapi():
     if app.openapi_schema:

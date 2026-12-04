@@ -36,7 +36,12 @@ def stt_health():
     }
 
 
-@router.post("/transcribe")
+@router.post(
+    "/transcribe",
+    responses={
+        500: {"description": "Speech transcription failed. Check backend logs."}
+    },
+)
 async def speech_to_text(
     audio: UploadFile = File(...),
     language: str = Form("auto")
