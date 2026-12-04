@@ -1,1 +1,30 @@
 
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# ML Models
+*.h5
+*.keras
+*.pt
+*.pth
+*.onnx
+
+# Generated audio
+*.wav
+*.mp3
+
+# React
+node_modules/
+dist/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
