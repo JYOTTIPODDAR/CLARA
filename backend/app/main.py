@@ -22,6 +22,7 @@ from app.routers.speech_emotion import router as speech_emotion_router
 from app.routers.speech_to_text import router as speech_to_text_router
 from app.routers.text_emotion import router as text_emotion_router
 from app.routers.text_to_speech import router as text_to_speech_router
+from app.routers.llm_response import router as llm_response_router
 
 
 # Create database tables.
@@ -61,7 +62,8 @@ app.include_router(speech_emotion_router)
 app.include_router(speech_to_text_router)
 app.include_router(text_emotion_router) 
 app.include_router(text_to_speech_router)   
-    
+app.include_router(llm_response_router)
+
 def custom_openapi():
     if app.openapi_schema:
         return app.openapi_schema
