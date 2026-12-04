@@ -1,8 +1,22 @@
+# Python environments
 .venv/
+venv/
+env/
 .venv_tts/
 AI_ML/.venv_tts/
+
+# Python cache
 **/__pycache__/
 *.pyc
+*.pyo
+
+# Environment variables
 .env
 .env.*
+
+# Node
 node_modules/
+dist/
+
+# Model cache
+.cache/
