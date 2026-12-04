@@ -1,0 +1,9 @@
+Place your own recordings in this folder.
+
+Suggested filenames:
+- sample_hindi.wav
+- sample_english.wav
+- sample_hinglish.wav
+
+Requirements: WAV, 16 kHz, mono, 1-30 seconds.
+Do not commit patient-identifiable recordings to a public GitHub repository.

@@ -1,0 +1,7 @@
+Your existing working Wav2Vec2 files belong here:
+- model.py
+- test_model.py
+
+Move your current files into this folder manually. They are not included in this ZIP
+because the uploaded project archive did not contain their source code. Do not delete
+your original copies until you have tested the moved files and updated any imports/audio paths.

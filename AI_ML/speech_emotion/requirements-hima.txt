@@ -1,0 +1,8 @@
+# Your current environment already has torch and transformers 5.26.0.
+# Keep your existing CUDA-enabled PyTorch installation; do not reinstall torch blindly.
+transformers>=5.13
+huggingface_hub>=0.30
+safetensors>=0.4
+accelerate>=1.0
+soundfile>=0.12
+librosa>=0.10
