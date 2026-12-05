@@ -1,14 +1,19 @@
+
 import os
+import sys
 import shutil
 
+# FFmpeg DLL handling only for Windows.
 _ffmpeg_dll_handle = None
 
-_ffmpeg_path = shutil.which("ffmpeg")
+if sys.platform == "win32":
+    _ffmpeg_path = shutil.which("ffmpeg")
 
-if _ffmpeg_path:
-    _ffmpeg_dll_handle = os.add_dll_directory(
-        os.path.dirname(_ffmpeg_path)
-    )
+    if _ffmpeg_path and hasattr(os, "add_dll_directory"):
+        _ffmpeg_dll_handle = os.add_dll_directory(
+            os.path.dirname(_ffmpeg_path)
+        )
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
@@ -36,7 +41,7 @@ from app.routers.llm_response import router as llm_response_router
 from app.routers.clara import router as clara_router
 
 
-# Create database tables.
+# Create database tables
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
@@ -56,7 +61,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Register API routers.
+# Register API routers
 app.include_router(auth_router)
 app.include_router(profile_router)
 app.include_router(patients_router)
@@ -71,10 +76,11 @@ app.include_router(daily_reports_router)
 app.include_router(medical_reports_router)
 app.include_router(speech_emotion_router)
 app.include_router(speech_to_text_router)
-app.include_router(text_emotion_router) 
-app.include_router(text_to_speech_router)   
+app.include_router(text_emotion_router)
+app.include_router(text_to_speech_router)
 app.include_router(llm_response_router)
 app.include_router(clara_router)
+
 
 def custom_openapi():
     if app.openapi_schema:
