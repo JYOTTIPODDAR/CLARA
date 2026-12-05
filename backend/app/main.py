@@ -1,4 +1,14 @@
+import os
+import shutil
 
+_ffmpeg_dll_handle = None
+
+_ffmpeg_path = shutil.which("ffmpeg")
+
+if _ffmpeg_path:
+    _ffmpeg_dll_handle = os.add_dll_directory(
+        os.path.dirname(_ffmpeg_path)
+    )
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
@@ -23,6 +33,7 @@ from app.routers.speech_to_text import router as speech_to_text_router
 from app.routers.text_emotion import router as text_emotion_router
 from app.routers.text_to_speech import router as text_to_speech_router
 from app.routers.llm_response import router as llm_response_router
+from app.routers.clara import router as clara_router
 
 
 # Create database tables.
@@ -63,6 +74,7 @@ app.include_router(speech_to_text_router)
 app.include_router(text_emotion_router) 
 app.include_router(text_to_speech_router)   
 app.include_router(llm_response_router)
+app.include_router(clara_router)
 
 def custom_openapi():
     if app.openapi_schema:

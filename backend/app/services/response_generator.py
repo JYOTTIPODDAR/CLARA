@@ -7,11 +7,14 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 from google.genai import errors
+from pathlib import Path
+
 
 from app.services.emotion_detection import detect_emotion
 
 
-load_dotenv()
+ROOT_DIR = Path(__file__).resolve().parents[3]
+load_dotenv(ROOT_DIR / ".env", override=True)
 
 API_KEY = os.getenv("GEMINI_API_KEY")
 MODEL_NAME = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
@@ -544,15 +547,15 @@ def generate_clara_response(
 
             status_code = getattr(exc, "code", None)
 
-            print(
-                f"[CLARA Gemini Error] HTTP {status_code}: {exc}"
-            )
+            print("\n========== GEMINI API ERROR ==========")
+            print("HTTP Status:", status_code)
+            print("Full Error:", str(exc))
+            print("Model Name:", MODEL_NAME)
+            print("======================================\n")
 
-            if status_code not in (429, 500, 502, 503, 504):
-                raise RuntimeError(
-                    f"Gemini API request failed (HTTP {status_code}). "
-                    "Check your API key, model access and quota."
-                ) from exc
+            raise RuntimeError(
+                f"Gemini API Error {status_code}: {str(exc)}"
+            ) from exc
 
             if attempt == MAX_ATTEMPTS - 1:
                 raise RuntimeError(

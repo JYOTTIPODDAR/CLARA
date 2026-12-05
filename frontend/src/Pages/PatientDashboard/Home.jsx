@@ -18,12 +18,11 @@ import {
 } from "lucide-react";
 import { api } from "../../services/api";
 import { speakText, stopSpeaking } from "../../services/ttsService";
+import {
+  startWavRecording,
+  stopWavRecording,
+} from "../../services/audioRecorder";
 import "./Home.css";
-
-const SpeechRecognitionAPI =
-  typeof window !== "undefined"
-    ? window.SpeechRecognition || window.webkitSpeechRecognition
-    : null;
 
 const starterPrompts = [
   "Tell me a story",
@@ -92,6 +91,8 @@ export default function Home() {
   const [messages, setMessages] = useState([]);
   const [sessionMinutes, setSessionMinutes] = useState(0);
   const [sending, setSending] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [processingVoice, setProcessingVoice] = useState(false);
 
   // Caregiver-configured voice settings
   const [voiceSettings, setVoiceSettings] = useState(
@@ -100,18 +101,16 @@ export default function Home() {
   const [voiceSettingsLoaded, setVoiceSettingsLoaded] =
     useState(false);
 
-  const recognitionRef = useRef(null);
-  const restartTimerRef = useRef(null);
   const onRef = useRef(false);
-  const listeningRef = useRef(false);
   const speakingRef = useRef(false);
   const voiceRef = useRef(true);
   const mountedRef = useRef(false);
-  const startListeningRef = useRef(null);
   const processMessageRef = useRef(null);
   const welcomeSpokenRef = useRef(false);
   const messageIdRef = useRef(0);
   const requestInFlightRef = useRef(false);
+  const audioRef = useRef(null);
+  const audioUrlRef = useRef(null);
 
   const sessionIdRef = useRef(createSessionId(patientId));
 
@@ -132,45 +131,31 @@ export default function Home() {
     ]);
   }, []);
 
-  const clearRestart = useCallback(() => {
-    if (restartTimerRef.current) {
-      clearTimeout(restartTimerRef.current);
-      restartTimerRef.current = null;
-    }
-  }, []);
+  // Browser speech is used only for the short welcome message and text chat.
+  const speak = useCallback((text) => {
+    if (!voiceRef.current || !("speechSynthesis" in window)) return;
 
-  const stopRecognition = useCallback(() => {
-    listeningRef.current = false;
-    setListening(false);
-
-    try {
-      recognitionRef.current?.stop();
-    } catch {
-      // Recognition may already be stopped.
-    }
-  }, []);
-
-  const startListening = useCallback(() => {
-    if (!onRef.current || !mountedRef.current) return;
-    if (!recognitionRef.current || speakingRef.current) return;
-    if (requestInFlightRef.current) return;
-
-    clearRestart();
-
-    try {
-      recognitionRef.current.start();
-    } catch (err) {
-      if (err?.name !== "InvalidStateError") {
-        setError(
-          "Listening could not start. Please turn CLARA off and on again."
-        );
-      }
-    }
-  }, [clearRestart]);
-
-  useEffect(() => {
-    startListeningRef.current = startListening;
-  }, [startListening]);
+    speakText({
+      text,
+      language: voiceSettings.language,
+      presetVoiceId: voiceSettings.preset_voice_id,
+      speed: voiceSettings.speed,
+      pitch: voiceSettings.pitch,
+      onStart: () => {
+        if (!mountedRef.current) return;
+        speakingRef.current = true;
+        setSpeaking(true);
+      },
+      onEnd: () => {
+        speakingRef.current = false;
+        if (mountedRef.current) setSpeaking(false);
+      },
+      onError: () => {
+        speakingRef.current = false;
+        if (mountedRef.current) setSpeaking(false);
+      },
+    });
+  }, [voiceSettings]);
 
   // Load the voice settings saved by the caregiver.
   useEffect(() => {
@@ -223,95 +208,11 @@ export default function Home() {
       voiceEnabled && voiceSettings.is_enabled !== false;
   }, [voiceEnabled, voiceSettings.is_enabled]);
 
-  const scheduleRestart = useCallback(
-    (delay = 700) => {
-      clearRestart();
-
-      if (!onRef.current || !mountedRef.current) return;
-
-      restartTimerRef.current = setTimeout(() => {
-        restartTimerRef.current = null;
-
-        if (!onRef.current || !mountedRef.current) return;
-
-        if (
-          speakingRef.current ||
-          requestInFlightRef.current ||
-          window.speechSynthesis?.speaking
-        ) {
-          scheduleRestart(700);
-          return;
-        }
-
-        startListeningRef.current?.();
-      }, delay);
-    },
-    [clearRestart]
-  );
-
-  // Use the shared TTS service and caregiver-configured settings.
-  const speak = useCallback(
-    (text, afterSpeech) => {
-      if (
-        !voiceRef.current ||
-        !("speechSynthesis" in window)
-      ) {
-        speakingRef.current = false;
-        setSpeaking(false);
-        afterSpeech?.();
-
-        if (onRef.current) scheduleRestart(400);
-        return;
-      }
-
-      speakText({
-        text,
-        language: voiceSettings.language,
-        presetVoiceId: voiceSettings.preset_voice_id,
-        speed: voiceSettings.speed,
-        pitch: voiceSettings.pitch,
-
-        onStart: () => {
-          if (!mountedRef.current) return;
-
-          speakingRef.current = true;
-          setSpeaking(true);
-          listeningRef.current = false;
-          setListening(false);
-        },
-
-        onEnd: () => {
-          speakingRef.current = false;
-
-          if (!mountedRef.current) return;
-
-          setSpeaking(false);
-          afterSpeech?.();
-
-          if (onRef.current) scheduleRestart(500);
-        },
-
-        onError: () => {
-          speakingRef.current = false;
-
-          if (!mountedRef.current) return;
-
-          setSpeaking(false);
-          afterSpeech?.();
-
-          if (onRef.current) scheduleRestart(700);
-        },
-      });
-    },
-    [scheduleRestart, voiceSettings]
-  );
-
+  // Existing text-chat endpoint is retained.
   const processMessage = useCallback(
     async (rawMessage, allowTextWhileOff = false) => {
       const message = String(rawMessage || "").trim();
-
       if (!message) return;
-
       if (!onRef.current && !allowTextWhileOff) return;
 
       if (requestInFlightRef.current) {
@@ -320,74 +221,38 @@ export default function Home() {
       }
 
       if (!patientId || !/^\d+$/.test(String(patientId))) {
-        setError(
-          "Your patient account could not be identified. Please sign in again."
-        );
+        setError("Your patient account could not be identified. Please sign in again.");
         return;
       }
 
-      clearRestart();
-      stopRecognition();
       setError("");
-
       requestInFlightRef.current = true;
       setSending(true);
-
       addMessage("patient", message);
 
       try {
         const result = await api.post(
           `/patients/${encodeURIComponent(patientId)}/chat`,
-          {
-            message,
-            session_id: sessionIdRef.current,
-          }
+          { message, session_id: sessionIdRef.current }
         );
-
-        const reply =
-          result?.assistant_message?.content?.trim();
+        const reply = result?.assistant_message?.content?.trim();
 
         if (!reply) {
-          throw new Error(
-            "CLARA returned an empty response. Please try again."
-          );
+          throw new Error("CLARA returned an empty response. Please try again.");
         }
-
         if (!mountedRef.current) return;
-
         addMessage("clara", reply);
         speak(reply);
       } catch (requestError) {
         if (!mountedRef.current) return;
-
-        const errorMessage =
-          requestError?.message ||
-          "I couldn't connect just now. Please try again.";
-
-        setError(errorMessage);
-
-        addMessage(
-          "clara",
-          "I'm sorry, I couldn't connect just now. Please try again in a moment."
-        );
-
-        if (onRef.current) scheduleRestart(700);
+        setError(requestError?.message || "I couldn't connect just now. Please try again.");
+        addMessage("clara", "I'm sorry, I couldn't connect just now. Please try again in a moment.");
       } finally {
         requestInFlightRef.current = false;
-
-        if (mountedRef.current) {
-          setSending(false);
-        }
+        if (mountedRef.current) setSending(false);
       }
     },
-    [
-      addMessage,
-      clearRestart,
-      patientId,
-      scheduleRestart,
-      speak,
-      stopRecognition,
-    ]
+    [addMessage, patientId, speak]
   );
 
   useEffect(() => {
@@ -399,145 +264,133 @@ export default function Home() {
       setError("Please wait while CLARA loads your voice settings.");
       return;
     }
-
-    if (!SpeechRecognitionAPI) {
-      setError(
-        "Voice recognition is not supported by this browser. Please type your message or use a supported browser."
-      );
-      return;
-    }
-
     if (!patientId || !/^\d+$/.test(String(patientId))) {
-      setError(
-        "Your patient account could not be identified. Please sign in again."
-      );
+      setError("Your patient account could not be identified. Please sign in again.");
       return;
     }
 
-    clearRestart();
     setError("");
-
-    if (!recognitionRef.current) {
-      const recognition = new SpeechRecognitionAPI();
-
-      recognition.lang =
-        voiceSettings.language === "en" ? "en-IN" : "hi-IN";
-      recognition.continuous = true;
-      recognition.interimResults = false;
-      recognition.maxAlternatives = 1;
-
-      recognition.onstart = () => {
-        if (!mountedRef.current || !onRef.current) return;
-
-        listeningRef.current = true;
-        setListening(true);
-        setError("");
-      };
-
-      recognition.onresult = (event) => {
-        if (!onRef.current) return;
-
-        const lastResult =
-          event.results[event.results.length - 1];
-
-        const transcript =
-          lastResult?.[0]?.transcript?.trim();
-
-        if (transcript && lastResult.isFinal) {
-          processMessageRef.current?.(transcript);
-        }
-      };
-
-      recognition.onerror = (event) => {
-        if (!onRef.current || !mountedRef.current) return;
-
-        listeningRef.current = false;
-        setListening(false);
-
-        if (
-          event.error === "not-allowed" ||
-          event.error === "service-not-allowed"
-        ) {
-          setError(
-            "Microphone permission is blocked. Allow microphone access in your browser settings."
-          );
-          return;
-        }
-
-        if (event.error === "audio-capture") {
-          setError("No microphone detected. Please check your microphone.");
-        } else if (event.error === "network") {
-          setError("The voice service has a connection issue. Retrying...");
-        } else if (event.error === "no-speech") {
-          // Silence is normal.
-        } else if (event.error !== "aborted") {
-          setError(`Voice recognition issue: ${event.error}. Retrying...`);
-        }
-
-        if (event.error !== "aborted") {
-          scheduleRestart(1400);
-        }
-      };
-
-      recognition.onend = () => {
-        listeningRef.current = false;
-
-        if (!mountedRef.current) return;
-
-        setListening(false);
-
-        if (onRef.current && !speakingRef.current) {
-          scheduleRestart(600);
-        }
-      };
-
-      recognitionRef.current = recognition;
-    }
-
     onRef.current = true;
     setClaraOn(true);
-
-    if (!welcomeSpokenRef.current) {
-      welcomeSpokenRef.current = true;
-
-      const welcome = `Hello, ${patientName}! Welcome back. I'm here to listen, talk, and spend time with you.`;
-
-      addMessage("clara", welcome);
-      speak(welcome);
-    } else {
-      startListeningRef.current?.();
-    }
-  }, [
-    addMessage,
-    clearRestart,
-    patientId,
-    patientName,
-    scheduleRestart,
-    speak,
-    voiceSettings.language,
-    voiceSettingsLoaded,
-  ]);
+  }, [patientId, voiceSettingsLoaded]);
 
   const turnOff = useCallback(() => {
     onRef.current = false;
-    listeningRef.current = false;
-    speakingRef.current = false;
-
-    clearRestart();
-
     setClaraOn(false);
     setListening(false);
+    setRecording(false);
     setSpeaking(false);
+    speakingRef.current = false;
     setError("");
 
-    try {
-      recognitionRef.current?.stop();
-    } catch {
-      // Ignore recognition cleanup errors.
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
+    }
+    if (recording) {
+      stopWavRecording().catch(() => {});
+    }
+    stopSpeaking();
+  }, [recording]);
+
+  // Record patient voice, send WAV to the combined FastAPI pipeline,
+  // then play the XTTS audio returned by /clara/chat.
+  const handleVoiceRecording = async () => {
+    if (!claraOn || sending || processingVoice) return;
+    setError("");
+
+    if (!recording) {
+      try {
+        await startWavRecording();
+        setRecording(true);
+        setListening(true);
+      } catch (recordError) {
+        setError(recordError?.message || "Could not access the microphone. Please allow microphone access.");
+      }
+      return;
     }
 
-    stopSpeaking();
-  }, [clearRestart]);
+    setRecording(false);
+    setListening(false);
+    setProcessingVoice(true);
+    setSending(true);
+
+    try {
+      const audioBlob = await stopWavRecording();
+      if (!audioBlob || audioBlob.size === 0) {
+        throw new Error("No audio was recorded. Please try again.");
+      }
+
+      const formData = new FormData();
+      formData.append("audio", audioBlob, "patient_voice.wav");
+      formData.append("language", "auto");
+
+      const result = await api.upload("/clara/chat", formData);
+      const transcript = result?.transcript?.trim();
+      const reply = result?.clara_response?.trim();
+
+      if (transcript) addMessage("patient", transcript);
+      if (!reply) throw new Error("CLARA returned an empty response. Please try again.");
+      addMessage("clara", reply);
+
+      if (result?.audio_base64 && voiceRef.current) {
+        const binary = window.atob(result.audio_base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let index = 0; index < binary.length; index += 1) {
+          bytes[index] = binary.charCodeAt(index);
+        }
+
+        const audioBlobResponse = new Blob([bytes], { type: "audio/wav" });
+        const audioUrl = URL.createObjectURL(audioBlobResponse);
+        audioUrlRef.current = audioUrl;
+        const audio = new Audio(audioUrl);
+        audioRef.current = audio;
+
+        audio.onplay = () => {
+          if (!mountedRef.current) return;
+          speakingRef.current = true;
+          setSpeaking(true);
+        };
+        audio.onended = () => {
+          speakingRef.current = false;
+          if (mountedRef.current) setSpeaking(false);
+          URL.revokeObjectURL(audioUrl);
+          if (audioUrlRef.current === audioUrl) audioUrlRef.current = null;
+          if (audioRef.current === audio) audioRef.current = null;
+        };
+        audio.onerror = () => {
+          speakingRef.current = false;
+          if (mountedRef.current) {
+            setSpeaking(false);
+            setError("CLARA replied, but the audio could not be played.");
+          }
+          URL.revokeObjectURL(audioUrl);
+          if (audioUrlRef.current === audioUrl) audioUrlRef.current = null;
+          if (audioRef.current === audio) audioRef.current = null;
+        };
+
+        try {
+          await audio.play();
+        } catch {
+          setError("Please click the page once and try playing CLARA's audio again.");
+        }
+      }
+    } catch (voiceError) {
+      if (mountedRef.current) {
+        setError(voiceError?.message || "Voice processing failed. Please try again.");
+      }
+    } finally {
+      if (mountedRef.current) {
+        setProcessingVoice(false);
+        setSending(false);
+        setListening(false);
+      }
+    }
+  };
 
   const handleSend = (event) => {
     event.preventDefault();
@@ -559,18 +412,20 @@ export default function Home() {
   const toggleVoice = () => {
     setVoiceEnabled((previous) => {
       const next = !previous;
-
-      voiceRef.current =
-        next && voiceSettings.is_enabled !== false;
-
-      if (!next && "speechSynthesis" in window) {
+      voiceRef.current = next && voiceSettings.is_enabled !== false;
+      if (!next) {
         stopSpeaking();
+        if (audioRef.current) {
+          audioRef.current.pause();
+          audioRef.current = null;
+        }
+        if (audioUrlRef.current) {
+          URL.revokeObjectURL(audioUrlRef.current);
+          audioUrlRef.current = null;
+        }
         speakingRef.current = false;
         setSpeaking(false);
-
-        if (onRef.current) scheduleRestart(300);
       }
-
       return next;
     });
   };
@@ -580,9 +435,7 @@ export default function Home() {
 
     if (!welcomeSpokenRef.current && voiceSettingsLoaded) {
       welcomeSpokenRef.current = true;
-
       const welcome = `Hello, ${patientName}! Welcome back. I'm here to listen, talk, and spend time with you.`;
-
       addMessage("clara", welcome);
       speak(welcome);
     }
@@ -590,27 +443,13 @@ export default function Home() {
     return () => {
       mountedRef.current = false;
       onRef.current = false;
-      listeningRef.current = false;
       speakingRef.current = false;
-
-      if (restartTimerRef.current) {
-        clearTimeout(restartTimerRef.current);
-      }
-
-      try {
-        recognitionRef.current?.stop();
-      } catch {
-        // Ignore cleanup errors.
-      }
-
+      if (audioRef.current) audioRef.current.pause();
+      if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
+      stopWavRecording().catch(() => {});
       stopSpeaking();
     };
-  }, [
-    addMessage,
-    patientName,
-    speak,
-    voiceSettingsLoaded,
-  ]);
+  }, [addMessage, patientName, speak, voiceSettingsLoaded]);
 
   useEffect(() => {
     if (!claraOn) return undefined;
@@ -627,13 +466,13 @@ export default function Home() {
 
   const statusText = !claraOn
     ? "CLARA is resting"
-    : sending
+    : sending || processingVoice
       ? "CLARA is thinking"
       : speaking
         ? "CLARA is speaking"
         : listening
           ? "I'm listening to you"
-          : "Getting ready to listen";
+          : "Ready when you are";
 
   return (
     <div className="ch-home">
@@ -854,6 +693,19 @@ export default function Home() {
               </div>
             </div>
 
+            <div style={{ display: "flex", justifyContent: "center", margin: "16px 0" }}>
+              <button
+                type="button"
+                className={recording ? "ch-button-stop" : "ch-button-primary"}
+                onClick={handleVoiceRecording}
+                disabled={!claraOn || sending || processingVoice}
+                title={!claraOn ? "Turn on CLARA first" : recording ? "Stop and send recording" : "Start voice recording"}
+              >
+                <Mic size={18} />
+                {recording ? "Stop & Send Voice" : processingVoice ? "Processing voice..." : "Speak to CLARA"}
+              </button>
+            </div>
+
             <form className="ch-message-form" onSubmit={handleSend}>
               <input
                 type="text"
@@ -877,7 +729,7 @@ export default function Home() {
               {sending
                 ? "CLARA is preparing a response..."
                 : claraOn
-                  ? "You can speak or type. CLARA will continue listening while ON."
+                  ? "Tap Speak to CLARA, talk, then tap Stop & Send Voice."
                   : "Typing is available even when voice mode is OFF."}
             </p>
           </section>
